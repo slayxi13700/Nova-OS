@@ -3,55 +3,34 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Gdk
 
 CSS = b"""
-window {
-    background: #080d18;
-}
-.main {
-    background: #080d18;
-    padding: 22px;
-}
-.status {
-    color: #8ca5c5;
-    font-size: 13px;
-}
-.brand {
-    color: #f0f7ff;
-    font-size: 34px;
-    font-weight: bold;
-}
-.subtitle {
-    color: #65dfff;
-    font-size: 12px;
-    letter-spacing: 3px;
-}
-.section {
-    color: #a9bdd8;
-    font-size: 14px;
-    font-weight: bold;
-}
+window { background: #080d18; }
+.main { background: #080d18; padding: 22px; }
+.status { color: #8ca5c5; font-size: 13px; }
+.brand { color: #f0f7ff; font-size: 36px; font-weight: bold; }
+.subtitle { color: #65dfff; font-size: 11px; }
+.heading { color: #edf5ff; font-size: 23px; font-weight: bold; }
+.section { color: #9db4d1; font-size: 13px; font-weight: bold; }
 .app {
-    background: #14243a;
-    color: #eaf5ff;
-    border: 1px solid #254969;
-    border-radius: 18px;
-    padding: 20px 8px;
-    font-size: 15px;
+    background: #14243a; color: #eaf5ff;
+    border: 1px solid #254969; border-radius: 18px;
+    padding: 20px 8px; font-size: 15px;
 }
-.app:hover {
-    background: #1b3853;
-}
+.app:hover { background: #1b3853; }
 .panel {
-    background: #101c2d;
-    border: 1px solid #24415c;
-    border-radius: 20px;
-    padding: 18px;
+    background: #101c2d; border: 1px solid #24415c;
+    border-radius: 18px; padding: 16px;
 }
-.nav {
-    background: #14243a;
-    color: #80dfff;
-    border-radius: 16px;
+.nav { background: #14243a; border-radius: 16px; padding: 8px; }
+.nav button {
+    background: transparent; color: #80dfff;
+    border: none; font-size: 17px;
+}
+.action {
+    background: #18334c; color: #eaf5ff;
+    border: 1px solid #315572; border-radius: 12px;
     padding: 12px;
 }
+.info { color: #83dafa; font-size: 12px; }
 """
 
 class NovaApp(Gtk.Application):
@@ -67,53 +46,99 @@ class NovaApp(Gtk.Application):
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
 
-        win = Gtk.ApplicationWindow(application=self)
-        win.set_title("NOVA OS 0.1")
-        win.set_default_size(430, 820)
-        win.set_resizable(True)
+        self.win = Gtk.ApplicationWindow(application=self)
+        self.win.set_title("NOVA OS 0.2")
+        self.win.set_default_size(430, 850)
+        self.win.set_resizable(True)
 
-        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         root.add_css_class("main")
 
-        status = Gtk.Label(label="09:41     ●●●     Wi-Fi  ▰  100%")
+        status = Gtk.Label(label="09:41     ●●●     Wi-Fi     100%")
         status.set_xalign(0)
         status.add_css_class("status")
         root.append(status)
 
-        root.append(Gtk.Label(label=" "))
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(
+            Gtk.StackTransitionType.SLIDE_LEFT_RIGHT
+        )
+        self.stack.set_transition_duration(200)
 
-        brand = Gtk.Label(label="NOVA")
-        brand.set_xalign(0)
-        brand.add_css_class("brand")
-        root.append(brand)
+        self.stack.add_named(self.home_page(), "home")
+        self.stack.add_named(self.control_page(), "control")
+        self.stack.add_named(self.settings_page(), "settings")
 
-        sub = Gtk.Label(label="THE FUTURE IS YOURS")
+        root.append(self.stack)
+
+        nav = Gtk.Box(
+            orientation=Gtk.Orientation.HORIZONTAL,
+            spacing=8
+        )
+        nav.add_css_class("nav")
+
+        for symbol, page in [
+            ("⌂", "home"),
+            ("◉", "control"),
+            ("⚙", "settings")
+        ]:
+            button = Gtk.Button(label=symbol)
+            button.set_hexpand(True)
+            button.connect(
+                "clicked",
+                lambda btn, p=page: self.stack.set_visible_child_name(p)
+            )
+            nav.append(button)
+
+        root.append(nav)
+        self.win.set_child(root)
+        self.win.present()
+
+    def heading(self, title, subtitle):
+        box = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=5
+        )
+        label = Gtk.Label(label=title)
+        label.set_xalign(0)
+        label.add_css_class("heading")
+        box.append(label)
+
+        sub = Gtk.Label(label=subtitle)
         sub.set_xalign(0)
         sub.add_css_class("subtitle")
-        root.append(sub)
+        box.append(sub)
+        return box
 
-        root.append(Gtk.Label(label=" "))
+    def home_page(self):
+        page = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=18
+        )
 
-        section = Gtk.Label(label="APPLICATIONS")
-        section.set_xalign(0)
-        section.add_css_class("section")
-        root.append(section)
+        page.append(self.heading("NOVA", "THE FUTURE IS YOURS"))
+
+        welcome = Gtk.Label(label="Bienvenue dans votre espace.")
+        welcome.set_xalign(0)
+        welcome.add_css_class("section")
+        page.append(welcome)
 
         grid = Gtk.Grid()
         grid.set_column_spacing(12)
         grid.set_row_spacing(12)
+
+        self.app_info = Gtk.Label(label="SYSTEM ONLINE")
+        self.app_info.add_css_class("info")
+        self.app_info.set_wrap(True)
+
         apps = [
             ("◈", "Browser"),
             ("▣", "Gallery"),
             ("♫", "Music"),
             ("⚙", "Settings"),
             ("✉", "Messages"),
-            ("▦", "Files"),
+            ("▦", "Files")
         ]
-
-        info = Gtk.Label(label="Bienvenue dans NOVA OS.")
-        info.add_css_class("subtitle")
-        info.set_wrap(True)
 
         for i, (symbol, name) in enumerate(apps):
             button = Gtk.Button(label=f"{symbol}\n{name}")
@@ -122,33 +147,135 @@ class NovaApp(Gtk.Application):
             button.set_vexpand(True)
             button.connect(
                 "clicked",
-                lambda btn, app=name: info.set_text(
-                    f"{app} — module NOVA en préparation."
-                )
+                self.app_clicked,
+                name
             )
             grid.attach(button, i % 2, i // 2, 1, 1)
 
-        root.append(grid)
+        page.append(grid)
 
-        panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        panel = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=10
+        )
         panel.add_css_class("panel")
 
-        welcome = Gtk.Label(label="SYSTEM ONLINE")
-        welcome.add_css_class("subtitle")
-        welcome.set_xalign(0)
-        panel.append(welcome)
-        panel.append(info)
-        root.append(panel)
+        panel.append(Gtk.Label(label="NOVA SYSTEM"))
+        panel.append(self.app_info)
+        page.append(panel)
 
-        root.append(Gtk.Box())
+        return page
 
-        nav = Gtk.Label(label="⌂     ◉     ▤")
-        nav.add_css_class("nav")
-        nav.set_justify(Gtk.Justification.CENTER)
-        root.append(nav)
+    def app_clicked(self, button, name):
+        if name == "Settings":
+            self.stack.set_visible_child_name("settings")
+        else:
+            self.app_info.set_text(
+                name + " : module en développement."
+            )
 
-        win.set_child(root)
-        win.present()
+    def control_page(self):
+        page = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=16
+        )
+        page.append(self.heading(
+            "Contrôle",
+            "NOVA CONTROL CENTER"
+        ))
+
+        grid = Gtk.Grid()
+        grid.set_column_spacing(10)
+        grid.set_row_spacing(10)
+
+        self.switches = {}
+
+        for i, name in enumerate([
+            "Wi-Fi", "Bluetooth", "Mode avion", "Ne pas déranger"
+        ]):
+            panel = Gtk.Box(
+                orientation=Gtk.Orientation.HORIZONTAL,
+                spacing=8
+            )
+            panel.add_css_class("panel")
+
+            label = Gtk.Label(label=name)
+            label.set_wrap(True)
+            label.set_xalign(0)
+            label.set_hexpand(True)
+
+            toggle = Gtk.Switch()
+            toggle.set_active(name in ["Wi-Fi"])
+            self.switches[name] = toggle
+
+            panel.append(label)
+            panel.append(toggle)
+            grid.attach(panel, i % 2, i // 2, 1, 1)
+
+        page.append(grid)
+
+        page.append(Gtk.Label(label="LUMINOSITÉ"))
+
+        brightness = Gtk.Scale.new_with_range(
+            Gtk.Orientation.HORIZONTAL, 0, 100, 1
+        )
+        brightness.set_value(75)
+        page.append(brightness)
+
+        page.append(Gtk.Label(label="VOLUME"))
+
+        volume = Gtk.Scale.new_with_range(
+            Gtk.Orientation.HORIZONTAL, 0, 100, 1
+        )
+        volume.set_value(60)
+        page.append(volume)
+
+        note = Gtk.Label(
+            label="Réglages simulés : aucun matériel n'est encore piloté."
+        )
+        note.set_wrap(True)
+        note.add_css_class("info")
+        page.append(note)
+
+        return page
+
+    def settings_page(self):
+        page = Gtk.Box(
+            orientation=Gtk.Orientation.VERTICAL,
+            spacing=14
+        )
+        page.append(self.heading(
+            "Paramètres",
+            "NOVA SYSTEM CONFIGURATION"
+        ))
+
+        for title, description in [
+            ("Appareil", "Informations sur NOVA OS"),
+            ("Affichage", "Thème, luminosité et interface"),
+            ("Réseau", "Wi-Fi et connexions"),
+            ("Sécurité", "Verrouillage et confidentialité"),
+            ("Stockage", "Espace disponible"),
+            ("À propos", "NOVA OS version 0.2")
+        ]:
+            panel = Gtk.Box(
+                orientation=Gtk.Orientation.VERTICAL,
+                spacing=5
+            )
+            panel.add_css_class("panel")
+
+            label = Gtk.Label(label=title)
+            label.set_xalign(0)
+            label.add_css_class("section")
+
+            desc = Gtk.Label(label=description)
+            desc.set_xalign(0)
+            desc.add_css_class("info")
+
+            panel.append(label)
+            panel.append(desc)
+            page.append(panel)
+
+        return page
 
 app = NovaApp()
 app.run(None)
